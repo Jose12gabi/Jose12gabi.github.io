@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pronavícola · Pedidos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--verde:#1a7a3c;--verde-osc:#115227;--amarillo:#f5b800;--gris:#f4f6f4;--borde:#d8ded9;--rojo:#c0392b;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;}
+body{background:var(--gris);color:#222;font-size:14px;}
+header{background:var(--verde);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+header h1{font-size:17px;font-weight:600;}
+header .logo{background:var(--amarillo);color:var(--verde-osc);font-weight:800;border-radius:8px;padding:5px 9px;font-size:14px;}
+#userBox{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;}
+#userBox button{border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;background:rgba(255,255,255,.18);color:#fff;}
+main{max-width:1150px;margin:16px auto;padding:0 12px;}
+.card{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.card h2{font-size:15px;color:var(--verde-osc);margin-bottom:10px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}
+label{display:block;font-size:11px;font-weight:700;color:#555;text-transform:uppercase;margin-bottom:3px;}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--borde);border-radius:6px;font-size:14px;background:#fff;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);border-color:var(--verde);}
+.btn{border:none;border-radius:7px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:14px;}
+.btn:disabled{opacity:.5;cursor:wait;}
+.btn-p{background:var(--verde);color:#fff;} .btn-a{background:var(--amarillo);color:#4a3800;}
+.btn-r{background:#fbeaea;color:var(--rojo);} .btn-g{background:#e8ede9;color:#333;}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--verde-osc);color:#fff;padding:6px 8px;text-align:left;white-space:nowrap;position:sticky;top:0;}
+td{padding:6px 8px;border-bottom:1px solid var(--borde);vertical-align:top;}
+tr:nth-child(even) td{background:#f7faf7;}
+.tblwrap{overflow:auto;max-height:420px;border:1px solid var(--borde);border-radius:8px;}
+.pill{display:inline-block;background:#e4f2e8;color:var(--verde-osc);border-radius:20px;padding:2px 10px;font-weight:700;font-size:11px;}
+.search-wrap{position:relative;}
+.sugs{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--borde);border-radius:0 0 8px 8px;max-height:250px;overflow:auto;z-index:50;box-shadow:0 6px 14px rgba(0,0,0,.12);}
+.sugs div{padding:9px 10px;cursor:pointer;border-bottom:1px solid #eee;}
+.sugs div:hover{background:#eaf5ee;}
+.sugs .nit{color:var(--verde);font-weight:700;margin-right:6px;}
+.muted{color:#777;font-size:12px;}
+.warn{background:#fff7e0;border:1px solid #edd48a;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:10px;}
+.ok{background:#e7f6ec;border:1px solid #b2dfc2;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:10px;}
+.hide{display:none!important;}
+.vac-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;}
+.stat{display:inline-block;background:#fff;border:1px solid var(--borde);border-radius:8px;padding:8px 14px;margin:0 8px 8px 0;}
+.stat b{display:block;font-size:18px;color:var(--verde-osc);}
+.stat span{font-size:11px;color:#666;text-transform:uppercase;}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid #cde5d4;border-top-color:var(--verde);border-radius:50%;animation:g .8s linear infinite;vertical-align:middle;margin-right:8px;}
+@keyframes g{to{transform:rotate(360deg)}}
+#loginWrap{max-width:380px;margin:60px auto;}
+#loginWrap .logo-big{text-align:center;margin-bottom:16px;}
+#loginWrap .logo-big span{background:var(--amarillo);color:var(--verde-osc);font-weight:800;border-radius:10px;padding:10px 16px;font-size:20px;}
+footer{text-align:center;color:#999;font-size:11px;padding:16px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PRONAVÍCOLA</div>
+  <h1>Pedidos Online</h1>
+  <div id="userBox" class="hide">
+    <span id="userName"></span>
+    <button onclick="logout()">Salir</button>
+  </div>
+</header>
+<main>
+
+<!-- ============ LOGIN ============ -->
+<section id="loginWrap">
+  <div class="logo-big"><span>PRONAVÍCOLA</span></div>
+  <div class="card">
+    <h2>Iniciar sesión</h2>
+    <div style="margin-bottom:10px"><label>Usuario</label>
+      <input id="lUser" autocomplete="username" placeholder="ej: jhon.ospina"></div>
+    <div style="margin-bottom:10px"><label>PIN</label>
+      <input id="lPin" type="password" inputmode="numeric" autocomplete="current-password"></div>
+    <button class="btn btn-p" id="btnLogin" style="width:100%" onclick="doLogin()">Entrar</button>
+    <div id="msgL"></div>
+  </div>
+</section>
+
+<div id="loader" class="hide" style="text-align:center;padding:50px;color:var(--verde-osc);font-weight:600"><span class="spin"></span>Cargando…</div>
+
+<!-- ============ VENDEDOR ============ -->
+<section id="modeV" class="hide">
+  <div class="card">
+    <h2>1 · Identificación</h2>
+    <div class="grid">
+      <div><label>Zona de venta</label><select id="fZona"></select></div>
+      <div><label>Vendedor (RTV)</label><input id="fRtv" readonly style="background:#f4f6f4"></div>
+      <div><label>Fecha de entrega</label><input id="fFecha" type="date"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Datos del pedido</h2>
+    <div class="grid" style="margin-bottom:10px">
+      <div style="grid-column:1/-1" class="search-wrap">
+        <label>Buscar cliente (NIT o nombre)</label>
+        <input id="fBuscar" placeholder="Escribe NIT o nombre…" autocomplete="off">
+        <div id="sugs" class="sugs hide"></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div><label>NIT</label><input id="fNit"></div>
+      <div style="grid-column:span 2"><label>Cliente</label><input id="fCliente"></div>
+      <div><label>Línea</label>
+        <select id="fLinea">
+          <option value="03 - ENGORDE">03 - ENGORDE</option>
+          <option value="02 - ROJAS">02 - ROJAS</option>
+          <option value="01 - BLANCAS">01 - BLANCAS</option>
+        </select></div>
+      <div><label>Cantidad</label><input id="fCant" type="number" min="0" step="100" inputmode="numeric"></div>
+      <div><label>Tipo empaque</label>
+        <select id="fEmp">
+          <option value="CC - CAJA CARTON">CC - CAJA CARTON</option>
+          <option value="CP - CAJA PLASTICA">CP - CAJA PLASTICA</option>
+        </select></div>
+      <div><label>Cant. por caja</label>
+        <select id="fQty"><option>85</option><option>100</option><option>102</option></select></div>
+      <div><label>Tipo línea</label>
+        <select id="fTipoL"><option>A</option><option>AA</option><option>B</option></select></div>
+      <div><label>TIR</label>
+        <select id="fTir"><option value="">No</option><option value="Si">Si</option></select></div>
+      <div style="grid-column:span 2"><label>Dirección de entrega</label><input id="fDir"></div>
+    </div>
+    <div style="margin-top:12px">
+      <label>Plan vacunal del cliente (automático por NIT)</label>
+      <div id="planDefault" class="muted" style="padding:6px 2px">— selecciona un cliente —</div>
+    </div>
+    <div style="margin-top:8px">
+      <label>Vacunas (ajusta si es diferente al plan)</label>
+      <div class="vac-grid" id="vacGrid"></div>
+    </div>
+    <div style="margin-top:12px">
+      <label>Observaciones</label>
+      <textarea id="fObs" rows="2" placeholder="Ej: 1% bonificación, hora de entrega…"></textarea>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-p" onclick="addPedidoLocal()">➕ Agregar pedido</button>
+      <button class="btn btn-g" onclick="limpiarForm()">Limpiar</button>
+    </div>
+    <div id="msgV"></div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Pedidos por enviar (<span id="nPed">0</span>)</h2>
+    <div class="tblwrap"><table><thead><tr>
+      <th>#</th><th>NIT</th><th>Cliente</th><th>Fecha</th><th>Cant.</th><th>Vacunas</th><th></th>
+    </tr></thead><tbody id="tbPed"></tbody></table></div>
+    <div class="row-actions">
+      <button class="btn btn-a" id="btnEnviar" onclick="enviarPedidos()">🚀 Enviar pedidos a la central</button>
+    </div>
+    <div id="msgEnv"></div>
+  </div>
+
+  <div class="card">
+    <h2>4 · Mis pedidos enviados</h2>
+    <div class="row-actions" style="margin:0 0 10px">
+      <button class="btn btn-g" onclick="cargarPedidos()">🔄 Actualizar</button>
+    </div>
+    <div class="tblwrap"><table><thead><tr>
+      <th>Registrado</th><th>Zona</th><th>NIT</th><th>Cliente</th><th>Entrega</th><th>Cant.</th><th>Plan vacunal</th><th>Obs.</th><th></th>
+    </tr></thead><tbody id="tbMis"></tbody></table></div>
+    <div id="msgMis"></div>
+  </div>
+</section>
+
+<!-- ============ ADMIN ============ -->
+<section id="modeA" class="hide">
+  <div class="card">
+    <h2>Consolidado de todos los vendedores</h2>
+    <div id="stats"></div>
+    <div class="grid" style="margin-bottom:10px">
+      <div><label>Filtrar por zona</label><select id="filtZona"><option value="">Todas</option></select></div>
+      <div><label>Filtrar por vendedor</label><select id="filtUser"><option value="">Todos</option></select></div>
+      <div><label>Filtrar por fecha de entrega</label><input type="date" id="filtFecha"></div>
+      <div style="align-self:end"><button class="btn btn-g" onclick="cargarPedidos()">🔄 Actualizar</button></div>
+    </div>
+    <div class="tblwrap"><table><thead><tr>
+      <th>Registrado</th><th>Usuario</th><th>Zona</th><th>RTV</th><th>Línea</th><th>NIT</th><th>Cliente</th><th>Entrega</th><th>Cant.</th><th>Empaque</th><th>x Caja</th><th>TIR</th><th>Plan vacunal final</th><th>Obs.</th><th></th>
+    </tr></thead><tbody id="tbCon"></tbody></table></div>
+    <div class="row-actions">
+      <button class="btn btn-p" onclick="exportConsolidado()">⬇️ Exportar Excel (4 hojas)</button>
+    </div>
+    <div id="msgA"></div>
+    <p class="muted" style="margin-top:8px">También puedes abrir la hoja de Google "PEDIDOS": todo cae ahí en tiempo real.</p>
+  </div>
+</section>
+</main>
+<footer>Pronavícola · Pedidos online</footer>
+
+<script>
+const ZONAS=[["0409","ZONA ANTIOQUIA","JHON OSPINA"],["0410","ZONA COSTA","LUCIA MARIN"],
+["0401","ZONA SABANA","YEISON LONDOÑO"],["0408","ZONA SANTANDERES","LUCIA MARIN"],
+["0403","ZONA TOLIMA","JHON KENEDY"],["0405","ZONA CAFETERA BROILER","JAMES DIAZ"],
+["0404","ZONA VALLE BROILER","JAMES DIAZ"],["0407","ZONA CAFETERA POLLITAS","DIEGO CONTRERAS"],
+["0406","ZONA VALLE POLLITAS","DIEGO CONTRERAS"]];
+const $=id=>document.getElementById(id);
+let CLIENTES=[],VACUNAS=[],idx={},pedidos=[],consolidado=[],AUTH=null,PERFIL=null;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function msg(el,txt,ok){$(el).innerHTML=txt?'<div class="'+(ok?'ok':'warn')+'">'+txt+'</div>':'';}
+
+// ---------- Login ----------
+window.doLogin=function(){
+  if(typeof google==='undefined'||!google.script){msg('msgL','⚠️ Esta página solo funciona desde el enlace de Google Apps Script (la URL que termina en /exec). No abras este archivo directamente en el navegador: su contenido se pega dentro del editor de Apps Script según la guía.');return;}
+  const u=$('lUser').value.trim(),p=$('lPin').value.trim();
+  if(!u||!p){msg('msgL','⚠️ Ingresa usuario y PIN.');return;}
+  const btn=$('btnLogin');btn.disabled=true;btn.textContent='Verificando…';
+  google.script.run.withSuccessHandler(function(perfil){
+    AUTH={usuario:u,pin:p};PERFIL=perfil;
+    btn.disabled=false;btn.textContent='Entrar';
+    $('loginWrap').classList.add('hide');
+    $('userBox').classList.remove('hide');
+    $('userName').textContent='👤 '+perfil.nombre+(perfil.rol==='ADMIN'?' (Admin)':'');
+    iniciarApp();
+  }).withFailureHandler(function(e){
+    btn.disabled=false;btn.textContent='Entrar';
+    msg('msgL','⚠️ '+esc(e.message));
+  }).login(u,p);
+};
+$('lPin').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+window.logout=function(){location.reload();};
+
+// ---------- Arranque tras login ----------
+function iniciarApp(){
+  $('loader').classList.remove('hide');
+  google.script.run.withSuccessHandler(function(m){
+    CLIENTES=m.clientes;VACUNAS=m.vacunas;
+    CLIENTES.forEach(function(c){idx[c[0]]=c;});
+    const vacOpts='<option value=""></option>'+VACUNAS.map(function(v){return '<option>'+esc(v)+'</option>';}).join('');
+    $('vacGrid').innerHTML=Array.from({length:7},function(_,i){return '<select id="vac'+(i+1)+'">'+vacOpts+'</select>';}).join('');
+    $('loader').classList.add('hide');
+    if(PERFIL.rol==='ADMIN'){
+      $('modeA').classList.remove('hide');
+      cargarPedidos();
+    }else{
+      const mias=ZONAS.filter(function(z){return PERFIL.zonas.includes(z[0]);});
+      $('fZona').innerHTML=mias.map(function(z){return '<option value="'+z[0]+'">'+z[1]+' ('+z[0]+')</option>';}).join('');
+      $('fRtv').value=PERFIL.nombre;
+      $('modeV').classList.remove('hide');
+      cargarPedidos();
+    }
+  }).withFailureHandler(function(e){
+    $('loader').innerHTML='⚠️ Error cargando datos: '+esc(e.message)+'. Recarga la página.';
+  }).getMaestros(AUTH);
+}
+$('fFecha').value=new Date(Date.now()+864e5).toISOString().slice(0,10);
+
+// ---------- Buscador ----------
+const buscar=$('fBuscar'),sugs=$('sugs');
+buscar.addEventListener('input',function(){
+  const q=buscar.value.trim().toLowerCase();
+  if(q.length<2){sugs.classList.add('hide');return;}
+  const res=CLIENTES.filter(function(c){return c[0].toLowerCase().includes(q)||c[1].toLowerCase().includes(q);}).slice(0,25);
+  sugs.innerHTML=res.length?res.map(function(c){return '<div onclick="pickCliente(\''+c[0]+'\')"><span class="nit">'+esc(c[0])+'</span>'+esc(c[1])+'</div>';}).join('')
+    :'<div class="muted">Sin resultados — digita NIT y nombre manualmente abajo.</div>';
+  sugs.classList.remove('hide');
+});
+document.addEventListener('click',function(e){if(!e.target.closest('.search-wrap'))sugs.classList.add('hide');});
+
+function vacCode(s){const m=String(s).match(/V\d{4,6}/i);return m?m[0].toUpperCase():null;}
+window.pickCliente=function(nit){
+  const c=idx[nit];if(!c)return;
+  sugs.classList.add('hide');buscar.value=c[1];
+  $('fNit').value=c[0];$('fCliente').value=c[1];$('fDir').value=c[5]||'';
+  const plan=c[3]||'';
+  $('planDefault').textContent=plan||'— sin plan registrado —';
+  for(let i=1;i<=7;i++)$('vac'+i).value='';
+  if(plan){let slot=1;
+    plan.split('+').forEach(function(p){
+      if(slot>7)return;
+      const code=vacCode(p);if(!code)return;
+      const m=VACUNAS.find(function(v){return vacCode(v)===code;});
+      if(m){$('vac'+slot).value=m;slot++;}
+    });}
+  const l=(c[4]||'').toLowerCase();
+  if(l.includes('broiler')||l.includes('engorde'))$('fLinea').value='03 - ENGORDE';
+  else if(l.includes('brown')||l.includes('roja'))$('fLinea').value='02 - ROJAS';
+};
+
+// ---------- Pedidos locales ----------
+window.addPedidoLocal=function(){
+  const nit=$('fNit').value.trim(),cli=$('fCliente').value.trim(),
+        cant=parseInt($('fCant').value,10)||0,fecha=$('fFecha').value;
+  if(!nit||!cli){msg('msgV','⚠️ Falta el NIT o el nombre del cliente.');return;}
+  if(!cant){msg('msgV','⚠️ Ingresa la cantidad.');return;}
+  if(!fecha){msg('msgV','⚠️ Selecciona la fecha de entrega.');return;}
+  const z=ZONAS.find(function(x){return x[0]===$('fZona').value;});
+  const vacs=Array.from({length:7},function(_,i){return $('vac'+(i+1)).value;});
+  pedidos.push({zonaCod:z[0],zona:z[1],rtv:PERFIL.nombre,linea:$('fLinea').value,nit:nit,cliente:cli,
+    fecha:fecha,cantidad:cant,empaque:$('fEmp').value,qtyBox:$('fQty').value,
+    tipoLinea:$('fTipoL').value,tir:$('fTir').value,
+    planDefault:(idx[nit]&&idx[nit][3])||'',planFinal:vacs.filter(Boolean).join(' - ')||'------',
+    vacunas:vacs,obs:$('fObs').value.trim(),dir:$('fDir').value.trim()});
+  renderPedidos();msg('msgV','✅ Agregado. Recuerda ENVIAR al terminar.',true);limpiarForm(false);
+};
+window.limpiarForm=function(all){
+  ['fNit','fCliente','fCant','fObs','fDir','fBuscar'].forEach(function(i){$(i).value='';});
+  for(let i=1;i<=7;i++){const e=$('vac'+i);if(e)e.value='';}
+  $('planDefault').textContent='— selecciona un cliente —';
+  if(all!==false)msg('msgV','');
+};
+function renderPedidos(){
+  $('nPed').textContent=pedidos.length;
+  $('tbPed').innerHTML=pedidos.map(function(p,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(p.nit)+'</td><td>'+esc(p.cliente)+
+   '</td><td>'+p.fecha+'</td><td>'+(+p.cantidad).toLocaleString('es-CO')+'</td><td style="max-width:220px">'+esc(p.planFinal)+
+   '</td><td><button class="btn btn-r" style="padding:3px 8px" onclick="delPedido('+i+')">✕</button></td></tr>';}).join('');
+}
+window.delPedido=function(i){pedidos.splice(i,1);renderPedidos();};
+
+// ---------- Enviar ----------
+window.enviarPedidos=function(){
+  if(!pedidos.length){msg('msgEnv','⚠️ No hay pedidos por enviar.');return;}
+  const btn=$('btnEnviar');btn.disabled=true;btn.textContent='Enviando…';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled=false;btn.textContent='🚀 Enviar pedidos a la central';
+    msg('msgEnv','✅ <b>'+r.ok+'</b> pedido(s) registrados en la central. ¡Gracias!',true);
+    pedidos=[];renderPedidos();cargarPedidos();
+  }).withFailureHandler(function(e){
+    btn.disabled=false;btn.textContent='🚀 Enviar pedidos a la central';
+    msg('msgEnv','⚠️ Error al enviar: '+esc(e.message)+'. Tus pedidos siguen aquí, intenta de nuevo.');
+  }).addPedidos(AUTH,pedidos);
+};
+
+// ---------- Cargar pedidos del servidor ----------
+window.cargarPedidos=function(){
+  const target=PERFIL.rol==='ADMIN'?'msgA':'msgMis';
+  msg(target,'<span class="spin"></span>Cargando…',true);
+  google.script.run.withSuccessHandler(function(rows){
+    consolidado=rows.map(function(r){return{
+      id:r[0],reg:r[1],usuario:r[2],zonaCod:r[3],zona:r[4],rtv:r[5],linea:r[6],nit:String(r[7]).replace(/^'/,''),cliente:r[8],
+      fecha:r[9],cantidad:Number(String(r[10]).replace(/[.,]/g,''))||0,empaque:r[11],qtyBox:r[12],tipoLinea:r[13],tir:r[14],
+      planDefault:r[15],planFinal:r[16],vacunas:[r[17],r[18],r[19],r[20],r[21],r[22],r[23]],obs:r[24],dir:r[25],estado:r[26]};});
+    if(PERFIL.rol==='ADMIN')renderCon();else renderMis();
+    msg(target,'');
+  }).withFailureHandler(function(e){msg(target,'⚠️ '+esc(e.message));}).getPedidos(AUTH);
+};
+
+// ---------- Vista vendedor: mis enviados ----------
+function renderMis(){
+  $('tbMis').innerHTML=consolidado.map(function(p){return '<tr><td>'+esc(p.reg)+'</td><td><span class="pill">'+esc(p.zona.replace('ZONA ',''))+'</span></td><td>'+esc(p.nit)+
+   '</td><td>'+esc(p.cliente)+'</td><td>'+esc(p.fecha)+'</td><td>'+p.cantidad.toLocaleString('es-CO')+
+   '</td><td style="max-width:220px">'+esc(p.planFinal)+'</td><td>'+esc(p.obs)+
+   '</td><td><button class="btn btn-r" style="padding:3px 8px" onclick="borrarSrv(\''+p.id+'\',\'msgMis\')">✕</button></td></tr>';}).join('');
+}
+
+// ---------- Vista admin ----------
+function filtrados(){
+  const z=$('filtZona').value,f=$('filtFecha').value,u=$('filtUser').value;
+  return consolidado.filter(function(p){return (!z||p.zonaCod===z)&&(!f||p.fecha===f)&&(!u||p.usuario===u);});
+}
+function renderCon(){
+  const zonasPresentes=[...new Set(consolidado.map(function(p){return p.zonaCod;}))];
+  const selZ=$('filtZona'),vz=selZ.value;
+  selZ.innerHTML='<option value="">Todas</option>'+ZONAS.filter(function(z){return zonasPresentes.includes(z[0]);}).map(function(z){return '<option value="'+z[0]+'">'+z[1]+'</option>';}).join('');
+  selZ.value=vz;
+  const usuarios=[...new Set(consolidado.map(function(p){return p.usuario;}))];
+  const selU=$('filtUser'),vu=selU.value;
+  selU.innerHTML='<option value="">Todos</option>'+usuarios.map(function(u){return '<option>'+esc(u)+'</option>';}).join('');
+  selU.value=vu;
+  const list=filtrados();
+  $('tbCon').innerHTML=list.map(function(p){return '<tr><td>'+esc(p.reg)+'</td><td>'+esc(p.usuario)+'</td><td><span class="pill">'+esc(p.zona.replace('ZONA ',''))+'</span></td><td>'+esc(p.rtv)+
+   '</td><td>'+esc(p.linea)+'</td><td>'+esc(p.nit)+'</td><td>'+esc(p.cliente)+'</td><td>'+esc(p.fecha)+
+   '</td><td>'+p.cantidad.toLocaleString('es-CO')+'</td><td>'+esc(String(p.empaque).slice(0,2))+'</td><td>'+esc(p.qtyBox)+
+   '</td><td>'+esc(p.tir)+'</td><td style="max-width:240px">'+esc(p.planFinal)+'</td><td>'+esc(p.obs)+
+   '</td><td><button class="btn btn-r" style="padding:3px 8px" onclick="borrarSrv(\''+p.id+'\',\'msgA\')">✕</button></td></tr>';}).join('');
+  const tot=list.reduce(function(s,p){return s+p.cantidad;},0),porZona={};
+  list.forEach(function(p){porZona[p.zona]=(porZona[p.zona]||0)+p.cantidad;});
+  $('stats').innerHTML='<div class="stat"><b>'+list.length+'</b><span>pedidos</span></div>'+
+   '<div class="stat"><b>'+tot.toLocaleString('es-CO')+'</b><span>pollitos</span></div>'+
+   Object.entries(porZona).map(function(e){return '<div class="stat"><b>'+e[1].toLocaleString('es-CO')+'</b><span>'+esc(e[0].replace('ZONA ',''))+'</span></div>';}).join('');
+}
+$('filtZona').onchange=function(){renderCon();};
+$('filtFecha').onchange=function(){renderCon();};
+$('filtUser').onchange=function(){renderCon();};
+window.borrarSrv=function(id,target){
+  if(!confirm('¿Eliminar este pedido de la central?'))return;
+  google.script.run.withSuccessHandler(cargarPedidos)
+    .withFailureHandler(function(e){msg(target,'⚠️ '+esc(e.message));})
+    .deletePedido(AUTH,id);
+};
+
+// ---------- Excel 4 hojas (admin) ----------
+window.exportConsolidado=function(){
+  const list=filtrados();
+  if(!list.length){msg('msgA','⚠️ No hay pedidos.');return;}
+  if(typeof XLSX==='undefined'){msg('msgA','⚠️ No cargó la librería de Excel. Revisa tu conexión y recarga.');return;}
+  const wb=XLSX.utils.book_new();
+  const H1=['ZONA VENTA','LINEA','NIT','Customer Name','Shipment Date','Cantidad','Tipo Empaque','Qty. per Box','Tipo Linea','TIR','PLAN VACUNAL DEFAULT','PLAN VACUNAL FINAL','VACUNA1','VACUNA2','VACUNA3','VACUNA4','VACUNA5','VACUNA6','VACUNA7','OBSERV.','DIRECCION'];
+  const base=function(p){return [p.zona,p.linea,p.nit,p.cliente,p.fecha,p.cantidad,p.empaque,p.qtyBox,p.tipoLinea,p.tir,p.planDefault,p.planFinal].concat(p.vacunas,[p.obs,p.dir]);};
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([H1].concat(list.map(base))),'DespachoConsolida');
+  const H2=H1.concat(['NIT','FECHA DESPACHO','CLIENTE','CANT TRANS','RAZA','EMPAQUE','OBSERVACIONES','CARGUE ASIGNACION','ZONA','HORA TRANS','RTV','CARGUE FECHA']);
+  const d2=[H2].concat(list.map(function(p){return base(p).concat([p.nit,p.fecha,p.cliente,p.cantidad,p.linea,p.empaque,p.obs,'',p.zona,'',p.rtv,'']);}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d2),'Transporte');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d2),'Cartera');
+  const H4=['Nombre vendedor cliente','LINEA','Cliente factura','Razon social cliente factura','Fecha entrega','Cant. pedida','TIPO DE CAJA','Cant. por caja','Tipo Linea'];
+  const d4=[H4].concat(list.map(function(p){return [p.zona,p.linea,p.nit,p.cliente,p.fecha,p.cantidad,p.empaque,p.qtyBox,p.tipoLinea];}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d4),'PedidosSiesa');
+  XLSX.writeFile(wb,'Despachos_Consolidados_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  msg('msgA','✅ Excel descargado (4 hojas).',true);
+};
+</script>
+</body>
+</html>
